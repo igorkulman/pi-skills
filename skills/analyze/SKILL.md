@@ -36,12 +36,28 @@ Identify:
 - tests, previews, fixtures, and verification commands
 - whether the change is a good TDD candidate, the observable seam to test, and the first behavior to drive test-first
 - meaningful edge cases, compatibility concerns, and unresolved questions
+- whether the implementation route is established or depends on an unproven platform capability, timing behavior, or external environment
 
 Use history only when it helps explain an invariant or likely regression. Stop once the implementation path is clear enough to act safely.
 
+## Gate unproven implementation routes
+
+When success depends on an unproven platform technique, OS-owned presentation, device behavior, or timing assumption, plan a feasibility experiment before production implementation. Do not execute it during read-only analysis. Ordinary changes through established mechanisms do not need this ceremony.
+
+Identify:
+
+- **Hypothesis:** the specific capability or assumption that must hold for the requested behavior to be possible.
+- **Smallest experiment:** the minimum reversible change, build, launch, or interaction needed to test it. Keep the probe usable, but defer production integration, broad refactoring, visual polish, and expanded test matrices until the route is viable. Include only supported appearances, devices, and states relevant to the requirement; do not add scope because the prototype makes it convenient.
+- **Decisive evidence:** what would establish or reject the hypothesis, on which device/OS/environment, and who can obtain it. For capture-sensitive behavior, a captured image may not establish what a person sees live; external observation may be necessary.
+- **Decision and stop condition:** what result permits implementation, what rejects the route, and what remains blocked if the required evidence is unavailable. More unit tests or a polished prototype do not substitute for the missing evidence.
+
+For multiple variants, name the changed variable, baseline/control, shared mechanisms, and selection/rejection evidence for each. Change one causal variable at a time when practical; otherwise name the confounds. Variants that share the mechanism under question are not independent evidence merely because their UI or entry point differs. Prefer a small discriminating experiment over building every variant to production quality.
+
+Separate the feasibility probe from later hardening. A small test or harness is appropriate when it supplies decisive evidence or makes the probe safe; the gate is not an instruction to skip tests. Once viability is established, plan meaningful regression tests and integration verification for the chosen route. If the probe fails, report the result and the next narrow experiment or human decision rather than silently changing the acceptance criteria.
+
 ## Assess TDD suitability
 
-Classify the proposed change instead of merely checking whether some code can be tested:
+Classify the proposed change instead of merely checking whether some code can be tested. Testability does not establish platform viability: if a feasibility gate is still open, make the testing recommendation provisional and identify the evidence needed before production test-first work.
 
 - **Yes:** an automated test can express the requested observable behavior through an existing or clearly appropriate stable seam.
 - **Partial:** only part of the change has a meaningful automated seam, such as testable state logic combined with visual UI work.
@@ -49,7 +65,7 @@ Classify the proposed change instead of merely checking whether some code can be
 
 Name the highest practical seam that proves behavior without coupling the test to implementation details. Identify the first narrow behavior that could be driven red-to-green, an existing or proposed test target, and the focused execution route or command that would run it. If no suitable seam exists, explain the constraint and give the strongest practical verification instead. Do not invent a test target or execution route; mark unknowns explicitly.
 
-For **Yes**, recommend continuing with `/skill:tdd`. For **Partial**, identify exactly which behavior should use TDD and how the remainder should be verified. For **No**, recommend normal implementation with the listed verification.
+For **Yes**, recommend continuing with `/skill:tdd` when that skill is available in the session. Otherwise describe the test-first approach without recommending an unavailable command or installing a skill unasked. For **Partial**, identify exactly which behavior should use TDD and how the remainder should be verified. For **No**, recommend normal implementation with the listed verification. An open feasibility gate comes before the production implementation mode, regardless of this classification.
 
 ## Plan vertical slices
 
@@ -65,7 +81,7 @@ Avoid horizontal plans such as “change model, then manager, then UI, then test
 
 ## Output
 
-Use the smallest useful subset of this structure. Use `## Proposed implementation` for a small single-behavior task or replace it with `## Implementation slices` for larger work; do not emit both.
+Use the smallest useful subset of this structure. Include `## Feasibility gate` only when the route is unproven; put the minimal experiment first and make subsequent implementation conditional on its result. Use `## Proposed implementation` for a small single-behavior task or replace it with `## Implementation slices` for larger work; do not emit both.
 
 ```markdown
 ## Task understanding
@@ -78,6 +94,13 @@ Use the smallest useful subset of this structure. Use `## Proposed implementatio
 
 ## Relevant files
 - `path`: why it matters
+
+## Feasibility gate
+- Hypothesis and current evidence:
+- Smallest experiment and scope:
+- Changed variable / control / shared mechanisms, when comparing variants:
+- Decisive evidence and environment:
+- Selection, rejection, or blocked decision:
 
 ## Proposed implementation
 1. ...

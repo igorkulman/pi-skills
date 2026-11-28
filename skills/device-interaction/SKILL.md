@@ -57,7 +57,7 @@ async function capture(command) {
     if (result.isError || !data) {
       throw new Error("Synthesize failed; the session may have ended. Start a new session.");
     }
-    if (!data.hierarchyPath) continue; // transient accessibility failure: capture again
+    if (!data.hierarchyPath) continue;
     image(await tools.read({ path: data.screenshotPath, offset: null, limit: null }));
     text(`applicationState: ${data.applicationState}`);
     return { data, hierarchy: await tools.read({ path: data.hierarchyPath, offset: null, limit: null }) };
@@ -66,7 +66,28 @@ async function capture(command) {
 }
 ```
 
-Xcode's screenshot is a system capture: layers excluded from screenshots and recordings, such as secure text or capture-redacted content, are missing or replaced. For the pixels actually displayed in a simulator, use `xcrun simctl io <udid> screenshot <path>`. Comparing both is a valid way to verify capture-exclusion behavior. Real screenshots and screen recordings cannot be triggered in the simulator, whose Control Center has no Screen Recording control, so report system capture behavior as unverified.
+## Match evidence to the claim
+
+Record the device/simulator, OS version, app build, capture method, and relevant state when those affect the conclusion. Different capture methods and OS versions can produce different results; do not generalize one path to every screenshot or recording mechanism.
+
+| Evidence | What it can establish | What it does not establish alone |
+|---|---|---|
+| Full-size screenshot | Pixels returned by that capture method at that instant. | What a person sees live when capture changes rendering, or absence of brief flicker/leaks. |
+| UI hierarchy | Accessibility content, element geometry, hit points, and exposed state. | Actual pixel visibility or visual concealment; hierarchy content may differ from the snapshot. |
+| Screen recording | Temporal behavior in the recorded output during that run. | The live display when recording itself changes app behavior or excludes layers. |
+| External observation or filming of a physical display | What was visibly displayed during the observed scenario. | Untested capture paths, surfaces, devices, OS versions, or transitions. |
+
+`xcrun simctl io <udid> screenshot <path>` is another capture path, not an independent view of the pixels a person necessarily sees. Differences between it and an MCP snapshot establish a difference between those outputs; they do not by themselves prove capture exclusion on a physical device. Do not infer that a screenshot/recording flow is universally available or unavailable from one simulator's controls. If the required flow cannot be exercised in the current environment, report it as unverified.
+
+### Capture-sensitive and transient behavior
+
+For capture exclusion, masking, privacy transitions, live readability, or flicker claims, define separate expected outcomes for the live display and captured output. Capturing can change the condition being tested. Obtain representative physical-device evidence for device-specific claims; when capture alters rendering, use independent external observation or filming to assess the live display.
+
+A settled before/after screenshot cannot establish an uninterrupted transition. For temporal requirements, inspect continuous evidence across the relevant start, presentation, interaction, dismissal, cancellation, or background/foreground transitions. External filming is needed when system recording would omit or change the content whose live behavior is in question. Match the evidence's frame rate, resolution, and duration to the requirement; a limited clip cannot rule out smaller or briefer defects. Do not dismiss a transient exposure or flicker merely because the final frame is correct.
+
+Treat app-owned views and system-owned presentation surfaces as separate coverage. For menus, sheets, and keyboards, identify which content and presentation surfaces the app controls and test the relevant boundaries. A successful app mask does not establish protection of an OS-owned surface, and a protected system presentation does not establish protection of the app underneath it.
+
+If the decisive evidence requires the user or equipment the agent cannot access, request the smallest targeted observation or clip and leave that claim unverified until it is available. Distinguish an artifact the agent actually inspected from a user-reported observation; do not claim to have viewed a recording or device display that was only described.
 
 ## Session lifecycle
 
@@ -89,7 +110,7 @@ Rules:
 4. End every session in cleanup, even when verification fails. Open sessions are resource-heavy and affect the user-facing UI.
 5. Do not run builds, tests, or previews concurrently with a session's install and run.
 6. Changing the app's lifecycle outside the session, with `xcrun simctl install`, `terminate`, `launch`, or a reboot, ends the session. Start a new one afterward.
-7. Xcode 27 ships no standalone `Simulator.app`; do not try to open or script it. Use the session tools and `simctl`.
+7. Prefer the session tools and project-prescribed simulator drivers. Do not assume a standalone `Simulator.app` is present or at a particular path.
 
 ### One-run launch configuration
 
@@ -108,8 +129,8 @@ Prefer these one-run parameters over editing the Xcode scheme. Omit them to leav
 4. Confirm the app has passed its launch screen and meaningful UI elements are present before interacting.
 5. Locate the target in the hierarchy and use its calculated `hitPoint`.
 6. Perform one interaction or a short intentional command chain.
-7. Capture again and compare the resulting screenshot and hierarchy with the expected state.
-8. Repeat only for the states needed to verify the requested behavior.
+7. Capture again and compare the resulting screenshot and hierarchy with the expected state. For live-display or temporal claims, collect the independent or continuous evidence required above rather than relying only on before/after captures.
+8. Repeat only for the states needed to verify the requested behavior. Keep capture method and app-owned versus system-owned surface coverage explicit when relevant.
 9. Inspect `logsPath` when the app exits, crashes, or behaves unexpectedly, or when `applicationState` is not `Running`.
 10. End the session and report the evidence, result, and any unverified areas.
 
@@ -198,7 +219,7 @@ tvOS is focus-based; coordinate taps and swipes do not apply.
 ## Timing and retries
 
 - **Launch:** If the first capture is empty or still shows a launch screen, capture once more before interacting.
-- **Animations:** After an interaction, rely on the fresh capture rather than adding arbitrary delays.
+- **Animations:** Use a fresh capture for the settled-state check rather than arbitrary delays. When the transition itself is a requirement, inspect continuous evidence; a final frame cannot rule out transient defects.
 - **Failed input:** Recapture and retry once using the updated hierarchy hit point. If it still fails, report the failure instead of retrying indefinitely.
 - **Loading:** When a spinner or loading state is visible, make one later capture. Do not interact with controls that are still loading.
 - **Unclear target:** Re-read nested hierarchy elements. A nearby `Switch`, `Slider`, or other child may be the actual control.
@@ -210,7 +231,7 @@ Distinguish:
 
 - **Functional bug:** A control does not respond, navigation reaches the wrong screen, expected data or UI is missing, or the app crashes/exits.
 - **Visual/layout bug:** Text overlaps or truncates unexpectedly, content is off-screen, colors are wrong, or alignment is broken.
-- **Transient state:** Loading indicators, short animations, and keyboard transitions are not bugs; capture after they settle.
+- **Transient state:** For steady-state requirements, capture after loading or transitions settle. For temporal or privacy requirements, assess the transition itself; brief exposure, unreadability, or flicker can be the defect.
 - **Expected behavior:** Intentional empty states, controls disabled by incomplete input, and permission dialogs are not bugs unless they conflict with requirements.
 
 ## Report
@@ -220,10 +241,11 @@ Summarize:
 - target device or simulator
 - launch configuration, when non-default
 - interactions performed
-- screenshots/hierarchy states inspected
-- expected versus observed behavior
-- pass/fail result and concrete defects
+- screenshots/hierarchy states inspected and their capture methods, when relevant
+- expected versus observed behavior, separating live display from captured output for capture-sensitive work
+- pass/fail result and concrete defects, limited to the tested surfaces and transitions
 - crashes or relevant runtime output
-- anything not verified
+- evidence provenance: directly inspected artifact, direct observation, or user report
+- anything not verified, the missing evidence, and the next targeted check
 
 Never claim device verification from a successful build alone.
