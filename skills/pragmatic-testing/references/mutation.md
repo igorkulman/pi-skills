@@ -32,7 +32,7 @@ Prefer an exact string replacement to `sed` patterns, because a pattern that sil
 
 ## Tool-driven test runners
 
-When tests run through a tool call, such as `xcode_test`, rather than in the same shell:
+When tests run through a tool call, such as native Xcode MCP `RunSomeTests`, rather than in the same shell:
 
 1. In one shell call, snapshot the file to a temporary path, record its hash, and apply the replacement with the exact-match assertion above.
 2. Run only the focused test through the tool. Read the reported failures and confirm that the intended assertion failed.

@@ -1,7 +1,7 @@
 ---
 name: device-interaction
 description: Verify interactive Apple-platform app behavior on a simulator or device through Xcode MCP screenshots, UI hierarchy, and synthesized input. Use when the user asks to test or check behavior on a device/simulator, after implementing UI interaction changes that need runtime verification, or when debugging touch, focus, keyboard, orientation, or other input behavior. Do not use for build-only checks, unit tests, code review, static UI inspection, or SwiftUI preview-only verification.
-compatibility: Requires Xcode 27.1 or later with project-enabled Xcode MCP (pi-xcode-mcp), called through codemode.
+compatibility: Requires Xcode 27.1 or later with native Xcode MCP configured in Pi, called through codemode.
 metadata:
   upstream: "Xcode 27.1 (27A9275)"
 ---
@@ -9,6 +9,8 @@ metadata:
 # Device Interaction
 
 Verify runtime UI behavior through Xcode MCP on an Apple device or simulator. Adapted from the Xcode 27.1 export; see [EXPORT.md](EXPORT.md) for provenance and the untouched Apple skill. This Pi workflow replaces Apple's generic Agent-tool delegation and keeps its device interaction guidance. Only Xcode 27.1 and later are supported.
+
+Use `xcode` for shared workspace selection, scheme setup, and build/test verification. This skill governs the interactive device session; it does not require an Xcode extension package.
 
 ## Execution boundary
 
