@@ -25,7 +25,15 @@
 - Fall back to shell `xcodebuild` only when Xcode MCP is unavailable or does not expose the required operation. A real build or test failure reported by Xcode MCP is not a reason to rerun the same check through the shell, and the two routes must not run concurrently.
 - When invoking shell `xcodebuild`, use `xcodebuild-xcsift` and pipe output through `xcsift`.
 - Access GitHub resources through authenticated `gh`, not unauthenticated web fetching. If access fails, check `gh auth status` rather than falling back to public web access.
-- When an MCP or tool result is large, such as a long document, log, or test list, write it to a file under `/tmp` and search it with `rg`. Do not `store()` it or print it into the context in chunks.
+
+## Large artifacts and tool results
+
+- Apply this workflow across projects to large documents, Notion/MCP responses, JSON/API payloads, logs, test lists, and similar artifacts. Reuse a tool-provided saved file; otherwise save the complete result directly to a task-specific file under `/tmp` before returning output to the model. Do not `store()` large payloads or print them into context in chunks.
+- Parse complete files on disk with an appropriate parser, such as Python or `jq`; use `rg` for targeted text searches. Never `JSON.parse()` the output of a bounded `read` or a truncated tool response. A single oversized JSON line can exceed the read limit; truncation/spill notices are not source data. Decode structured envelopes with a parser rather than ad-hoc unescaping.
+- Inspect the envelope/schema once, then extract only the needed sections, keys, records, or failures. Use existing extraction helpers when available. Save reusable extracts to files instead of repeatedly decoding or refetching the same payload.
+- Return compact findings, relevant counts, bounded excerpts, and artifact paths. Preserve source identifiers, headings, and enough surrounding context to support conclusions and citations. If an excerpt is still truncated, narrow the extraction; do not treat the visible portion as complete evidence or page through the entire artifact by default.
+- Check command exit codes and tool error/status fields before using output. When batching with `Promise.allSettled()`, surface rejected outcomes explicitly; a fulfilled tool call can still contain a failed result. Report extraction failures rather than silently dropping them or claiming success from missing output.
+- Reuse artifacts only while they meet the task's freshness requirements. Record source/version or retrieval context when relevant, and refresh deliberately when current state is required.
 
 ## Verification
 
