@@ -44,7 +44,7 @@ Do not load GitLab or posting instructions during an ordinary local review.
 1. Establish the exact target, comparison base, and changed-file list.
 2. Gather requirements and scoped project guidance before judging the implementation.
 3. Follow the selected mode reference and the shared methodology.
-4. Inspect the diff plus enough surrounding code, tests, configuration, and call sites to verify behavior.
+4. Inspect the diff plus enough surrounding code, tests, configuration, and call sites to verify behavior. Trace material indirect contract and lifecycle effects using the shared methodology; establish the invariants that make the change safe.
 5. Consolidate and independently verify candidates; keep only confidence-80+ findings.
 6. Present findings before any externally visible action.
 7. For GitLab reviews, refresh the MR and discussions before finalizing findings, then use the selector unless posting all findings was explicitly authorized.

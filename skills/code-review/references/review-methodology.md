@@ -44,6 +44,23 @@ Look for concrete failure modes involving:
 - copy/paste errors, stale duplication, dead/debug code, or unjustified complexity
 - tests that fail to prove a concrete changed success, failure, boundary, or regression behavior
 
+### Trace impact beyond the diff
+
+Scale this pass to the changed behavior; a small diff can still change a shared contract. Follow the relevant indirect effects rather than only listing direct callers:
+
+- serialized data, persisted schemas, wire formats, and consumers in other modules or languages
+- feature flags, configuration, dependency injection, and routes that select different execution paths
+- lifecycle timing, teardown, cancellation, stale callbacks, and downstream state transitions
+- dependency behavior at the pinned version, including local patches; inspect the implementation when safety depends on an undocumented side effect
+
+For each material risk, identify the specific invariant that would make the change safe, such as "eviction only removes entries with no live users." Test that assumption against realistic inputs and execution order. Do not force several independent risks into a single safety claim.
+
+Use the strongest practical evidence and state its limit: a source citation, a traced failure/exclusion path, an existing focused check, or a runtime reproduction. Prefer a cheap executable check when static evidence leaves a consequential assumption unresolved; record the exact command, result, and reviewed revision. A check against a different local revision does not verify the MR.
+
+Review remains read-only. Run existing checks or scratch probes only when permitted by project guidance and isolated from tracked-file changes, Git mutations, user data, and external side effects. Keep scratch code and generated evidence under `/tmp` where supported. Do not install dependencies, add repository tests, switch revisions, or edit production code to obtain proof. If safe execution is unavailable, state the gap and the cheapest proposed check. Independent subagents retain their read-only inspection limits; the parent owns any permitted execution.
+
+Concrete static evidence can establish a reportable defect without a runnable reproduction. Conversely, an untested safety assumption is a verification gap, not automatically a finding. Do not claim that a search with no matches proves the absence of an indirect consumer. Carry only meaningful unresolved risks into the final report; omit inventories of cleared possibilities.
+
 ## 4. Consolidate and verify candidates
 
 For each candidate require:
@@ -101,3 +118,7 @@ Use:
 ```
 
 Do not inflate the report with praise, nits, rejected candidates, or optional refactors. If no finding survives, state that clearly and report only meaningful verification gaps/residual risk.
+
+## Provenance
+
+The impact-tracing guidance adapts pstack's [blast-radius skill](https://github.com/cursor/plugins/blob/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills/blast-radius/SKILL.md), while preserving read-only review and allowing conclusive static evidence. See the [upstream MIT license](../../../third-party/pstack/LICENSE).

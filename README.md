@@ -39,7 +39,7 @@ A recurring principle is to separate investigation from mutation. For example, `
 |---|---|
 | `analyze` | Read-only investigation and implementation planning before changing code. |
 | `app-resizability` | Audits or fixes context-sensitive Apple layouts, scene lifecycle, and safe-area behavior within the requested scope. |
-| `code-review` | Reviews local changes, branches, or GitLab merge requests and reports concrete, verified findings. |
+| `code-review` | Reviews local changes, branches, or GitLab merge requests, including indirect contract and lifecycle effects, and reports concrete, verified findings. |
 | `device-interaction` | Verifies interactive Apple-platform app behavior on a simulator or device through native Xcode MCP tooling. |
 | `figma` | Reads designs and translates them into project-native code through project-enabled native Figma MCP, with OAuth and explicit authorization for Figma writes. |
 | `git-commit` | Creates structured Git commits from local changes, including staging and commit messages. |
@@ -49,14 +49,18 @@ A recurring principle is to separate investigation from mutation. For example, `
 | `jira-update` | Updates Jira tickets, descriptions, fields, and comments. |
 | `mr-comment-resolution` | Analyzes and addresses GitLab merge-request feedback and resolves completed discussions. |
 | `pragmatic-testing` | Guides meaningful regression tests, test doubles, selective mutation checks, and evidence-based test pruning across workflows. |
+| `reflect` | Proposes durable improvements to existing skills from corrections and evidence in the active conversation. Explicit invocation only. |
 | `resolve-merge-conflicts` | Resolves all conflicts in an ongoing rebase or merge and automatically continues it to completion. |
 | `swift-concurrency` | Guides Swift concurrency implementation, diagnostics, migration, and testing using the target's actual isolation and compiler settings. |
 | `tdd` | Implements an analyzed task through observable behavior, one red-green-refactor slice at a time. |
 | `verify` | Re-checks review findings against updated code and verifies whether requested changes were addressed. |
+| `why` | Explains design rationale from commits, review discussions, and linked issues, separating recorded intent from inference. Explicit invocation only. |
 | `xcode` | Builds, tests, diagnoses, and inspects previews through native Xcode MCP, with a result-bundle verification helper. |
 | `xcodebuild-xcsift` | Falls back to shell `xcodebuild` with structured `xcsift` output when Xcode MCP cannot perform the operation. |
 
 Some skills include supporting references or scripts where a reliable workflow needs more than prompt instructions alone.
+
+Use `/skill:reflect` to review the current session for skill improvements. It proposes changes and waits for approval unless scoped edits were already explicitly requested. Use `/skill:why <symbol or question>` to investigate the history behind a design decision. Both are explicit-only commands; the impact-tracing checks run within normal `code-review` rather than through a separate skill.
 
 ## Supporting extensions and agents
 
@@ -136,6 +140,10 @@ scripts/check-xcode-skill-exports.sh
 ```
 
 It exits non-zero when an Apple skill or reference changed, so the adapted skill needs review.
+
+## Attribution
+
+The `reflect` and `why` skills and the impact-tracing portion of `code-review` are adapted from [pstack](https://github.com/cursor/plugins/tree/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills) by Lauren Tan. The [upstream MIT license](third-party/pstack/LICENSE) is retained; the adaptations use Pi's paths, existing integrations, and authorization boundaries.
 
 ## License
 
